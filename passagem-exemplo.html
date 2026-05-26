@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<title>Passagem de Turno CCM — Vespertino · 25/05/2026</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,sans-serif;font-size:14px;background:#f0f2f5;color:#111827;max-width:820px;margin:0 auto;padding:24px 16px 48px}
+  h1{text-align:center;color:#1e3a6e;font-size:22px;margin-bottom:4px;font-weight:700}
+  .meta{text-align:center;color:#6b7280;font-size:12px;margin-bottom:22px}
+  .sec{margin-bottom:14px;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+  .sec-head{background:#1e3a6e;color:#fff;padding:10px 16px;font-weight:700;font-size:13px;letter-spacing:.04em;display:flex;align-items:center;justify-content:space-between}
+  .sec-head.danger{background:#7f1d1d}
+  .sec-head.success{background:#14532d}
+  .sec-titulo{flex:1}
+  .sec-body{background:#fff;padding:12px 16px;line-height:1.8}
+  .sec-body p{margin:3px 0}
+  .label{font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.07em;margin:12px 0 5px;border-top:1px solid #f3f4f6;padding-top:10px}
+  .label:first-child{border-top:none;margin-top:0;padding-top:0}
+  .tag-ok{display:inline-block;background:#dcfce7;color:#15803d;border-radius:4px;padding:1px 9px;font-size:11px;font-weight:700}
+  .tag-sim{display:inline-block;background:#dcfce7;color:#15803d;border-radius:4px;padding:2px 10px;font-size:12px;font-weight:700}
+  .tag-pend{display:inline-block;background:#fff7ed;color:#b45309;border-radius:4px;padding:2px 10px;font-size:12px;font-weight:700}
+  .tag-ab{display:inline-block;background:#fffbeb;color:#b45309;border:1px solid #fde68a;border-radius:4px;padding:1px 8px;font-size:11px;font-weight:700}
+  .tag-enc{display:inline-block;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;border-radius:4px;padding:1px 8px;font-size:11px;font-weight:700}
+  .hora{color:#6b7280;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .vazio{color:#9ca3af;font-style:italic;font-size:13px}
+  .item-pend{border-left:3px solid #ef4444;padding:6px 10px;margin:6px 0;background:#fff7f7;border-radius:0 4px 4px 0;font-size:13px;line-height:1.65}
+  .item-info{border-left:3px solid #f59e0b;padding:6px 10px;margin:6px 0;background:#fffbeb;border-radius:0 4px 4px 0;font-size:13px;line-height:1.65}
+  .item-ok{border-left:3px solid #22c55e;padding:6px 10px;margin:6px 0;background:#f0fdf4;border-radius:0 4px 4px 0;font-size:13px;line-height:1.65}
+  .item-acao{border-radius:6px;padding:8px 12px;margin:6px 0;font-size:13px;line-height:1.65}
+  .acao-aberto{background:#fffbeb;border:1px solid #fde68a}
+  .acao-nome{font-weight:600;color:#1e3a6e;margin-bottom:3px}
+  .notif-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f3f4f6;font-size:13px}
+  .notif-row:last-child{border-bottom:none}
+  .btn-copia{display:none;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .15s}
+  .btn-copia:hover{background:rgba(255,255,255,.32)}
+  .btn-copia.copiado{background:#22c55e;border-color:#22c55e}
+  .modo-form .btn-copia{display:inline-flex;align-items:center;gap:4px}
+  .modo-form .sec{box-shadow:0 0 0 2px #a78bfa,0 2px 8px rgba(109,40,217,.18)}
+  .editando .sec-body{outline:1.5px dashed #93c5fd;border-radius:0 0 6px 6px;cursor:text}
+  .editando .sec-body:focus-within{outline:2px solid #3b82f6;background:#f0f7ff}
+  .modo-banner{position:fixed;top:0;left:0;right:0;text-align:center;font-size:12px;font-weight:600;padding:8px 16px;z-index:998;display:none;border-bottom:2px solid transparent}
+  .modo-banner-form{background:#f5f3ff;color:#5b21b6;border-bottom-color:#c4b5fd}
+  .modo-banner-edit{background:#eff6ff;color:#1e40af;border-bottom-color:#bfdbfe}
+  .fab-group{position:fixed;right:18px;bottom:24px;display:flex;flex-direction:column;gap:10px;z-index:999}
+  .fab-item{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+  .fab-tip{background:#111827;color:#fff;font-size:11px;font-weight:600;padding:5px 10px;border-radius:5px;white-space:nowrap;opacity:0;transform:translateX(4px);transition:opacity .15s,transform .15s;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .fab-item:hover .fab-tip{opacity:1;transform:translateX(0)}
+  .fab{width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;font-size:19px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s}
+  .fab:hover{transform:scale(1.1);box-shadow:0 5px 16px rgba(0,0,0,.36)}
+  .fab-print{background:#1e3a6e;color:#fff}
+  .fab-print:hover{background:#2d4f9e}
+  .fab-edit{background:#374151;color:#fff}
+  .fab-edit.ativo{background:#1d4ed8;box-shadow:0 0 0 3px #93c5fd,0 3px 10px rgba(0,0,0,.28)}
+  .fab-form{background:#6d28d9;color:#fff}
+  .fab-form.ativo{background:#4c1d95;box-shadow:0 0 0 3px #c4b5fd,0 3px 10px rgba(0,0,0,.28)}
+  @media print{
+    body{background:#fff;padding:0;max-width:none}
+    .fab-group,.modo-banner{display:none!important}
+    .sec{box-shadow:none;border:1px solid #d1d5db;page-break-inside:avoid}
+    .sec-head{display:block}
+    .btn-copia{display:none!important}
+    .sec-body{outline:none!important;background:#fff!important}
+  }
+</style>
+</head>
+<body>
+
+<h1>Passagem de Turno CCM</h1>
+<p class="meta">Turno Vespertino · 14:00 – 22:30 · 25/05/2026 · Plantonista: Thiago Arnaldo Araújo Rodrigues · Gerado às 25/05/2026, 22:30</p>
+
+<!-- DADOS DO PLANTONISTA -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">👤 Dados do Plantonista</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <p><strong>Plantonista:</strong> Thiago Arnaldo Araújo Rodrigues</p>
+    <p><strong>Turno:</strong> Vespertino · 14:00 – 22:30 · 25/05/2026</p>
+    <p><strong>Assumiu às:</strong> 14:00</p>
+  </div>
+</div>
+
+<!-- SAF -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">📡 Registros do SAF</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="label">Tratou todos os registros?</div>
+    <p><span class="tag-sim">✓ Sim</span></p>
+    <div class="label">Pendências</div>
+    <p class="vazio">Sem pendências.</p>
+  </div>
+</div>
+
+<!-- MDW -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">🖥 Alarmes de Disponibilidade MDW</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="label">Tratou todos os alarmes?</div>
+    <p><span class="tag-sim">✓ Sim</span></p>
+    <div class="label">Pendências</div>
+    <p class="vazio">Sem pendências.</p>
+  </div>
+</div>
+
+<!-- DTQ e DDC -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">🔧 Alarmes DTQ e DDC</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="label">Alarmes tratados?</div>
+    <p><span class="tag-sim">✓ Sim</span></p>
+    <div class="label">Pendências / Último tratado</div>
+    <div class="item-pend">
+      <strong>RMT-CMR-224+749-EAT4</strong><br>
+      CCE acionou a VP, e o Rafael Pereira informou que o A091 irá inspecionar o local, com previsão de chegada por volta de 03:30 no local. VP foi ao local e não identificou nada, Heber recebeu a informação que foi atuação devida — <em>entrar em contato com ele para reclassificar a nota.</em>
+    </div>
+    <div class="item-pend">
+      <strong>DDC1645</strong><br>
+      J104 penalizado — máquina via permanente quebrou o DDC.
+    </div>
+    <div class="item-pend">
+      <strong>DTQ0045</strong><br>
+      VP pediu para desconsiderar, estão trabalhando na substituição de trilho.
+    </div>
+  </div>
+</div>
+
+<!-- TELECOM -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">📶 Alarmes Telecom</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="label">Alarmes tratados?</div>
+    <p><span class="tag-sim">✓ Sim</span></p>
+    <div class="label">Último alarme com mais de 1h tratado</div>
+    <div class="item-ok">
+      <strong>MKT_H1_PLD_EEL</strong> — ONLINE · PING OK · Packet loss = 0%, RTA = 2.94 ms<br>
+      <span class="hora">Início: 25/05/2026 05:58:18 &nbsp;·&nbsp; Duração: 2h 5m 31s &nbsp;·&nbsp; Normalizado: 25/05/2026 08:03:49</span>
+    </div>
+    <div class="label">Pendências Telecom</div>
+    <p class="vazio">Sem pendências.</p>
+  </div>
+</div>
+
+<!-- ACIONAMENTOS E ATIVIDADES -->
+<div class="sec">
+  <div class="sec-head"><span class="sec-titulo">⚡ Acionamentos e Atividades</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="label">Acionamentos realizados no turno</div>
+    <div class="item-ok"><strong>Gleysson</strong> — acionamento realizado.</div>
+    <div class="item-ok"><strong>Leonardo</strong> — acionamento realizado.</div>
+
+    <div class="label">Em andamento</div>
+    <div class="item-acao acao-aberto">
+      <div class="acao-nome">⚡ ABERTO &nbsp;·&nbsp; <span class="tag-ab">Chave C6ZRP — ZRP</span></div>
+      <p>CCO acionou informando que a chave <strong>C6ZRP</strong> estava perdendo indicação ao ser posicionada para reta, permanecendo normal quando em reversa.</p>
+      <p style="margin-top:5px">O CCO relatou também que estava em contato com Ângelo, inspetor do pátio de ZRP, o qual informou que a chave realizava o movimento para reta em campo quando mandava o comando, porém a indicação era perdida no ACT.</p>
+      <p style="margin-top:5px">Em contato com o Gleysson, foi acionada uma equipe para atendimento, com previsão de chegada ao local às 14:00.</p>
+      <p style="margin-top:5px;color:#b45309;font-weight:600">⚠ Luis eletro ZRP está no local — seguir acompanhando. 6 trens parados sendo impactados.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PONTOS DE ATENÇÃO -->
+<div class="sec">
+  <div class="sec-head danger"><span class="sec-titulo">⚠ Pontos de Atenção / Instruções</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+
+    <div class="item-info">
+      <strong>⚠️ INFORMATIVO EEL</strong><br>
+      Chave em EEL alarmando no ACTWEB: <em>EEL — Falha de comunicação com Remota</em> (25/05/2026 05:58:05 — Reconhecido).<br>
+      Verificando no Nagios: contador de eixo EEL permaneceu down desde as 05:58.<br>
+      <span class="tag-ok" style="margin-top:4px;display:inline-block">✓ Normalizado às 08:03:51 em 25/05/2026</span>
+    </div>
+
+    <div class="item-pend">
+      <strong>PN Bodocó</strong><br>
+      Reset realizado diversas vezes na PN de Bodocó.
+    </div>
+
+    <div class="item-ok">
+      <strong>BI de Maletas</strong> — Atualizado e publicado.
+    </div>
+
+    <div class="item-ok">
+      <strong>Planilha Disponibilidade Wayside</strong> — Atualizada (arquivo local — sem permissão para salvar no arquivo original).
+    </div>
+
+    <div class="item-ok">
+      <strong>Preventiva e Backup</strong> — Realizados no host 172.21.25.82.
+    </div>
+
+    <div class="item-info">
+      <strong>⚠ Atenção — Zabbix</strong><br>
+      Caso apareçam alarmes de <em>disco cheio</em> em máquinas Wayside, informar imediatamente o responsável: <strong>Gabriel</strong>.
+    </div>
+
+    <div class="item-info">
+      <strong>⚠️ INFORMATIVO ECR</strong><br>
+      CCO acionou informando que a chave em <strong>ECR</strong> apresentou ocupação falsa. Após a passagem do trem J103, foi realizado o reset da chave, normalizando a situação.
+    </div>
+
+  </div>
+</div>
+
+<!-- NOTIFICAÇÕES -->
+<div class="sec">
+  <div class="sec-head success"><span class="sec-titulo">✅ Notificações e Encerramento</span><button class="btn-copia" onclick="copiarSec(this)">📋 Copiar</button></div>
+  <div class="sec-body">
+    <div class="notif-row"><span class="tag-sim">✓ Sim</span> Notificações por e-mail do SAF enviadas</div>
+    <div class="notif-row"><span class="tag-sim">✓ Sim</span> Notificações de falhas e alarmes via WhatsApp enviadas</div>
+    <div class="notif-row"><span class="tag-sim">✓ Sim</span> Atendimentos do App Eletro encerrados no SAF</div>
+    <div class="notif-row"><strong>Tag do último encerramento:</strong>&nbsp;<code>DDC0521</code></div>
+  </div>
+</div>
+
+<div class="fab-group">
+  <div class="fab-item">
+    <span class="fab-tip">Copiar por campo</span>
+    <button class="fab fab-form" id="fab-form" onclick="toggleFormulario()">📋</button>
+  </div>
+  <div class="fab-item">
+    <span class="fab-tip">Editar conteúdo</span>
+    <button class="fab fab-edit" id="fab-edit" onclick="toggleEditar()">✏</button>
+  </div>
+  <div class="fab-item">
+    <span class="fab-tip">Imprimir / Salvar PDF</span>
+    <button class="fab fab-print" onclick="window.print()">🖨</button>
+  </div>
+</div>
+<div class="modo-banner modo-banner-form" id="banner-form">📋 Modo formulário — clique em <b>📋 Copiar</b> em cada seção e cole no campo do Forms</div>
+<div class="modo-banner modo-banner-edit" id="banner-edit">✏ Modo edição — clique em qualquer texto para editar. As alterações aparecem apenas na impressão.</div>
+
+<script>
+function toggleFormulario() {
+  const ativo = document.body.classList.toggle('modo-form');
+  const fab   = document.getElementById('fab-form');
+  const banner = document.getElementById('banner-form');
+  fab.classList.toggle('ativo', ativo);
+  banner.style.display = ativo ? 'block' : 'none';
+  if (ativo) document.body.style.paddingTop = '40px';
+  else if (!document.body.classList.contains('editando')) document.body.style.paddingTop = '';
+}
+function copiarSec(btn) {
+  const body = btn.closest('.sec').querySelector('.sec-body');
+  navigator.clipboard.writeText(body.innerText.trim()).then(() => {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ Copiado!';
+    btn.classList.add('copiado');
+    setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copiado'); }, 2000);
+  }).catch(() => {
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(body);
+    sel.removeAllRanges(); sel.addRange(range);
+  });
+}
+function toggleEditar() {
+  const ativo = document.body.classList.toggle('editando');
+  const fab    = document.getElementById('fab-edit');
+  const banner = document.getElementById('banner-edit');
+  fab.classList.toggle('ativo', ativo);
+  banner.style.display = ativo ? 'block' : 'none';
+  document.querySelectorAll('.sec-body').forEach(el => {
+    el.contentEditable = ativo ? 'true' : 'false';
+  });
+  if (ativo) { document.body.style.paddingTop = '40px'; document.querySelector('.sec-body')?.focus(); }
+  else if (!document.body.classList.contains('modo-form')) document.body.style.paddingTop = '';
+}
+</script>
+</body>
+</html>

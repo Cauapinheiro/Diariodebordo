@@ -1,0 +1,12 @@
+# Dados reais dos turnos (logs sensíveis — não versionar)
+data/
+
+# Arquivo de texto temporário
+Novo(a) Documento de Texto.txt
+
+# Contexto interno do Claude Code
+.claude/
+
+# Windows
+Thumbs.db
+desktop.ini

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Plantão CCM</title>
+  <link rel="stylesheet" href="style.css?v=21" />
+</head>
+<body>
+
+  <div id="notif-prompt" class="notif-prompt hidden">
+    🔔 Ative as notificações para ser avisado mesmo com o Edge minimizado.
+    <button id="btn-ativar-notif" class="btn btn-sm">Ativar agora</button>
+    <button id="btn-fechar-notif-prompt" class="btn-x" style="font-size:14px">×</button>
+  </div>
+  <div id="alerta-banner" class="alerta-banner hidden"></div>
+
+  <section id="handoff" class="card hidden">
+    <div class="card-head">
+      <strong>Passagem recebida</strong>
+      <span id="handoff-meta" class="muted"></span>
+    </div>
+    <div id="handoff-body"></div>
+    <div class="row">
+      <button id="btn-ver-passagem" class="btn">Ver passagem completa</button>
+      <button id="btn-aceitar" class="btn btn-primary">Aceitar e iniciar turno</button>
+    </div>
+  </section>
+
+  <header id="topo">
+    <div class="topo-inner">
+      <div class="topo-marca">
+        <span class="topo-label-sm">⊙ PLANTÃO CCM</span>
+        <h1 id="turno-info">—</h1>
+        <span id="topo-assuncao" class="muted small"></span>
+      </div>
+      <div class="topo-prog-wrap">
+        <div class="topo-prog-header">
+          <span id="topo-inicio" class="topo-time">—</span>
+          <span class="topo-prog-title">PROGRESSO DO TURNO · <span id="topo-pct">0%</span></span>
+          <span id="topo-fim" class="topo-time">—</span>
+        </div>
+        <div class="progress"><div id="progress-bar"></div></div>
+        <div class="topo-prog-footer">
+          <span id="topo-decorrido">—</span>
+          <span id="topo-faltam">—</span>
+        </div>
+      </div>
+      <div class="topo-stat">
+        <div class="topo-stat-label">PENDÊNCIAS</div>
+        <div id="stat-pendencias" class="topo-stat-num topo-num-orange">—</div>
+        <div id="stat-pendencias-sub" class="topo-stat-sub">itens em aberto</div>
+      </div>
+      <div class="topo-stat">
+        <div class="topo-stat-label">CONCLUÍDOS</div>
+        <div id="stat-concluidos" class="topo-stat-num">—</div>
+        <div class="topo-stat-sub">no turno</div>
+      </div>
+      <div class="topo-clock">
+        <div id="hora" class="hora-num">--:--</div>
+        <div id="fim-turno" class="muted small">—</div>
+      </div>
+    </div>
+  </header>
+
+  <section id="sec-avisos" class="card card-avisos hidden">
+    <div class="card-head">
+      <strong>Avisos do posto</strong>
+      <span class="muted small">persistem entre turnos</span>
+      <span id="avisos-count" class="badge">0</span>
+      <button id="btn-novo-aviso" class="btn btn-sm" style="margin-left:auto">+ Novo aviso</button>
+    </div>
+    <div id="lista-avisos"></div>
+  </section>
+
+  <section id="sec-prazos" class="card hidden">
+    <div class="card-head"><strong>Prazos do turno</strong></div>
+    <div id="lista-prazos"></div>
+  </section>
+
+  <div class="mid-grid">
+    <section id="sec-exclusivos" class="card hidden">
+      <div class="card-head">
+        <strong>Checklist do turno</strong>
+        <span id="exclusivos-count" class="badge badge-excl">0/0</span>
+      </div>
+      <div id="lista-exclusivos"></div>
+    </section>
+
+    <section id="sec-informativos" class="card card-rep hidden">
+      <div class="card-head">
+        <strong>Informativos a repassar</strong>
+        <span id="informativos-count" class="badge badge-rep">0</span>
+        <button class="btn btn-sm" style="margin-left:auto" onclick="novoInformativo()">+ Informativo</button>
+      </div>
+      <div id="lista-informativos"></div>
+    </section>
+  </div>
+
+  <div class="main-grid">
+    <section id="sec-pendente" class="card col-card">
+      <div class="card-head">
+        <strong>PENDENTE AGORA</strong>
+        <span id="pendente-count" class="badge">0</span>
+        <span id="sla-badge" class="sla-badge sla-verde push">● SLA verde</span>
+      </div>
+      <div id="lista-pendente"></div>
+      <div class="col-footer">
+        <span id="pendente-footer" class="muted small">0 tarefas aguardando</span>
+        <div id="pendente-footer-actions" class="row" style="gap:8px;margin:0;border:none;padding:0">
+          <button id="btn-todas-ok" class="btn btn-ghost-danger">Marcar todas OK</button>
+          <button id="btn-verificar-um" class="btn btn-primary">▶ Verificar agora</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-andamento" class="card col-card">
+      <div class="card-head">
+        <strong>EM ANDAMENTO</strong>
+        <span id="andamento-count" class="badge">0</span>
+        <span class="badge badge-realtime push">tempo real</span>
+      </div>
+      <div id="lista-andamento"></div>
+    </section>
+
+    <section id="sec-diario" class="card col-card">
+      <div class="card-head">
+        <strong>DIÁRIO DO TURNO</strong>
+        <span id="diario-count" class="muted small">0 eventos</span>
+        <span class="badge push">hoje</span>
+      </div>
+      <div class="diario-filtros">
+        <button class="filtro-btn active" data-filtro="tudo"        onclick="setDiarioFiltro('tudo')">Tudo</button>
+        <button class="filtro-btn"        data-filtro="ronda"       onclick="setDiarioFiltro('ronda')">Rondas</button>
+        <button class="filtro-btn"        data-filtro="acionamento" onclick="setDiarioFiltro('acionamento')">Acionamentos</button>
+        <button class="filtro-btn"        data-filtro="informativo" onclick="setDiarioFiltro('informativo')">Informativos</button>
+        <button class="filtro-btn filtro-btn-rotina hidden" id="filtro-rotina-btn" onclick="setDiarioFiltro('tudo')"></button>
+      </div>
+      <div id="lista-diario"></div>
+    </section>
+  </div>
+
+  <nav id="acoes" class="row">
+    <button id="btn-acionamento" class="btn">⚡ Acionamento</button>
+    <button id="btn-pendencia"   class="btn">⌛ Deixar pendência</button>
+    <button id="btn-passagem"    class="btn">→ Ver passagem</button>
+  </nav>
+
+  <!-- Bloco de notas — painel deslizante -->
+  <div id="bloco-backdrop" class="bloco-backdrop" onclick="fecharBloco()"></div>
+  <div id="bloco-panel" class="bloco-panel">
+    <div class="bloco-panel-head">
+      <span class="bloco-panel-title">📝 Bloco de Notas</span>
+      <span class="muted small">só neste turno</span>
+      <button class="btn-x" style="margin-left:auto" onclick="fecharBloco()">×</button>
+    </div>
+    <div class="bloco-panel-form">
+      <textarea id="bloco-txt" rows="3" placeholder="Anote algo para você mesmo..."></textarea>
+      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="salvarNota()">Salvar nota</button>
+    </div>
+    <div id="lista-bloco" class="bloco-panel-lista"></div>
+  </div>
+
+  <button id="btn-bloco-fab" class="bloco-fab" onclick="toggleBloco()">
+    📝
+    <span id="bloco-badge" class="bloco-fab-badge hidden">0</span>
+  </button>
+
+  <!-- Card de alerta automático (nível 2+) -->
+  <div id="card-alerta" class="card-alerta hidden">
+    <div class="card-alerta-header">
+      <span class="card-alerta-label">🔔 Rotina pendente</span>
+      <span id="card-alerta-crit" class="card-alerta-crit"></span>
+    </div>
+    <div id="card-alerta-nome" class="card-alerta-nome"></div>
+    <div class="card-alerta-info">
+      <div><span class="card-info-label">Última</span><span id="card-alerta-hora"  class="card-info-val">—</span></div>
+      <div><span class="card-info-label">Ronda</span> <span id="card-alerta-ronda" class="card-info-val">—</span></div>
+      <div><span class="card-info-label">Intervalo</span><span id="card-alerta-tempo" class="card-info-val">—</span></div>
+    </div>
+    <div class="card-alerta-acoes" id="card-acoes-principal">
+      <button id="card-btn-ok"       class="card-btn card-btn-ok">✓ Verificado, tudo OK</button>
+      <button id="card-btn-problema" class="card-btn card-btn-problema">⚠ Verificado, com problema</button>
+      <button id="card-btn-adiar"    class="card-btn card-btn-adiar">⊙ Adiar 15 minutos</button>
+    </div>
+    <div id="card-adiar-form" class="card-adiar-form hidden">
+      <input id="card-adiar-motivo" placeholder="Motivo do adiamento (opcional)" />
+      <div class="card-adiar-btns">
+        <button id="card-adiar-cancelar" class="btn">Cancelar</button>
+        <button id="card-adiar-confirmar" class="btn btn-primary">Confirmar adiamento</button>
+      </div>
+    </div>
+    <div class="card-alerta-footer muted small">
+      ⓘ Sem resposta em 5 min, alerta sonoro. Em 10 min, nível crítico.
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="card-head">
+        <strong id="modal-titulo">—</strong>
+        <button id="modal-x" class="btn-x">×</button>
+      </div>
+      <div id="modal-corpo"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=36"></script>
+</body>
+</html>

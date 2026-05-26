@@ -1,0 +1,518 @@
+================================================================
+  PLANTÃO CCM — GUIA TÉCNICO PARA APRESENTAÇÃO
+  Tudo que você precisa saber sobre o código
+================================================================
+
+----------------------------------------------------------------
+  VISÃO GERAL DO SISTEMA
+----------------------------------------------------------------
+
+O Plantão CCM é uma ferramenta de apoio ao plantão do CCM
+(Centro de Controle e Monitoramento) ferroviário.
+
+Funciona como um DIÁRIO DE BORDO DIGITAL que:
+  - Avisa quando uma rotina precisa ser verificada
+  - Registra tudo que acontece no turno
+  - Gera a passagem de turno automaticamente ao final
+
+Tecnologias usadas (100% simples, sem frameworks pesados):
+  - PowerShell   → servidor e lógica de negócio
+  - HTML         → estrutura das telas
+  - CSS          → visual / estilo
+  - JavaScript   → comportamento / interação
+  - JSONL        → banco de dados (arquivos de texto)
+
+
+----------------------------------------------------------------
+  ARQUITETURA (como as peças se conectam)
+----------------------------------------------------------------
+
+  ┌─────────────────────────────────────────────────────┐
+  │  PlantaoCCM.ps1 (servidor)                          │
+  │  • Roda em segundo plano via .vbs                   │
+  │  • Escuta requisições em localhost:8770             │
+  │  • Responde com JSON para o frontend                │
+  │  • Grava eventos em arquivos .jsonl                 │
+  └─────────────────┬───────────────────────────────────┘
+                    │  HTTP (fetch API)
+  ┌─────────────────▼───────────────────────────────────┐
+  │  Frontend (web/)                                    │
+  │  • index.html  → estrutura                         │
+  │  • style.css   → visual                            │
+  │  • app.js      → toda a lógica de tela             │
+  │  • Roda no Edge/Chrome como página web local       │
+  └─────────────────────────────────────────────────────┘
+                    │  append-only
+  ┌─────────────────▼───────────────────────────────────┐
+  │  data/  (banco de dados)                           │
+  │  • Um arquivo .jsonl por turno                     │
+  │  • avisos.jsonl (persiste entre turnos)            │
+  │  • Cada linha = um evento JSON                     │
+  └─────────────────────────────────────────────────────┘
+
+Por que PowerShell?
+  → Já está instalado em qualquer Windows corporativo.
+  → Não precisa instalar Node.js, Python, nem nada extra.
+  → TI não precisa liberar nada especial.
+
+Por que JSONL (e não SQL/Excel)?
+  → Arquivo de texto simples, funciona offline e em rede.
+  → Append-only = nunca corrompe. Apenas adiciona linhas.
+  → O estado é RECALCULADO a partir dos eventos a cada
+    requisição — como um log de auditoria.
+
+
+----------------------------------------------------------------
+  HTMLS — O QUE CADA ARQUIVO FAZ
+----------------------------------------------------------------
+
+[ index.html ]
+  Arquivo principal da aplicação. Contém apenas a ESTRUTURA,
+  sem lógica. Pense nele como o "esqueleto".
+
+  Tags importantes usadas:
+
+  <header id="topo">
+    → Barra de topo com nome do turno, progresso, relógio,
+      pendências e concluídos.
+
+  <section id="handoff">
+    → Tela de "passagem recebida" que aparece ANTES do turno
+      ser aceito. Oculta o dashboard inteiro enquanto está
+      visível (via CSS body.pre-turno).
+
+  <section id="sec-avisos">
+    → Card de avisos do posto. Persiste entre turnos.
+
+  <section id="sec-exclusivos">
+    → Checklist do turno (tarefas únicas como BI de Maletas,
+      Planilha Wayside, Matinal etc.).
+
+  <section id="sec-informativos">
+    → Card de informativos e pendências a repassar.
+
+  <div class="main-grid">
+    → Grid de 3 colunas: Pendente Agora | Em Andamento |
+      Diário do Turno.
+
+  <nav id="acoes">
+    → Barra inferior com 3 botões:
+      ⚡ Acionamento | ⌛ Deixar pendência | → Ver passagem
+
+  <div id="bloco-panel">
+    → Painel deslizante do Bloco de Notas (abre pela direita).
+
+  <div id="card-alerta">
+    → Card de alerta automático que aparece quando uma rotina
+      fica sem verificação. Nível 2 ou 3.
+
+  <div id="modal">
+    → Modal genérico reutilizável para todos os diálogos.
+
+[ passagem-exemplo.html ]
+  Exemplo de passagem gerada com dados reais do turno do
+  Thiago em 25/05/2026. Serve como referência visual e teste
+  dos botões FAB (📋 Copiar / ✏ Editar / 🖨 Imprimir).
+
+
+----------------------------------------------------------------
+  CSS — COMO O VISUAL FUNCIONA (style.css)
+----------------------------------------------------------------
+
+O sistema usa um tema "cockpit escuro" inspirado em painéis
+de controle.
+
+Variáveis CSS (tokens de design — topo do arquivo):
+  --bg          → cor de fundo principal (cinza escuro)
+  --card        → cor dos cards (um pouco mais claro)
+  --border      → cor das bordas
+  --accent      → azul (cor primária)
+  --muted       → cinza (texto secundário)
+  --danger      → vermelho
+  --warn        → âmbar/laranja
+
+Classes de layout importantes:
+
+  .main-grid
+    → CSS Grid com 3 colunas iguais de altura fixa.
+      Cada coluna tem scroll interno independente.
+      height: calc(100vh - 340px) = ocupa o espaço restante
+      da tela sem criar scroll na página.
+
+  .card
+    → Container branco/escuro com borda e sombra leve.
+      Bloco básico de informação.
+
+  .card-head
+    → Cabeçalho de um card. Usa flexbox para alinhar
+      título + badge + botões na mesma linha.
+
+  body.pre-turno
+    → Classe especial aplicada ao body enquanto o turno
+      não foi aceito. Oculta header, grid, nav, alertas
+      com display:none !important.
+      Remove-se ao aceitar o turno.
+
+  .bloco-panel
+    → Painel do bloco de notas. Posição fixa à direita,
+      fora da tela por padrão (transform: translateX(100%)).
+      Classe .aberto move para a posição visível com
+      transition suave.
+
+  .bloco-fab / [id="btn-bloco-fab"]
+    → Botão flutuante fixo (position: fixed) no canto
+      inferior direito. Mesmo padrão dos FABs da passagem.
+
+  Urgência visual nas rotinas:
+    .item-verificar → borda esquerda âmbar
+    .item-atrasado  → borda esquerda vermelha pulsante
+                      (animação CSS @keyframes pulsar)
+
+  Alertas:
+    .alerta-banner  → banner fixo no topo (laranja/vermelho)
+    .card-alerta    → card flutuante no centro-inferior
+                      com botões de ação
+
+
+----------------------------------------------------------------
+  JAVASCRIPT — COMO A LÓGICA FUNCIONA (app.js)
+----------------------------------------------------------------
+
+O app.js é organizado em seções separadas por comentários.
+Toda a lógica de tela está aqui — não há frameworks.
+
+VARIÁVEIS GLOBAIS:
+  estado        → objeto com o estado completo do turno,
+                  recebido do servidor via /api/state.
+                  Atualizado automaticamente a cada 30s.
+  GRACE_MIN = 5 → tolerância em minutos antes de marcar
+                  uma rotina como "atrasada".
+  _alertFirstSeen → mapa de {rotinaId: timestamp} para
+                    controlar há quanto tempo um alerta
+                    está ativo.
+
+FUNÇÃO PRINCIPAL: carregar()
+  Chama /api/state, salva em `estado`, e chama todas
+  as funções de render para atualizar a tela.
+  Chamada a cada 30s via setInterval.
+
+FUNÇÕES DE RENDER (uma por seção):
+  renderTopo()        → atualiza header (turno, relógio,
+                        barra de progresso, pendências)
+  renderHandoff()     → tela de pré-turno (passagem recebida)
+  renderPendente()    → coluna "Pendente Agora"
+  renderAndamento()   → coluna "Em Andamento"
+  renderDiario()      → coluna "Diário do Turno"
+  renderInformativos()→ card de informativos/pendências
+  renderExclusivos()  → checklist do turno
+  renderAvisos()      → avisos do posto
+  renderBloco()       → bloco de notas
+  verificarAlertas()  → lógica dos alertas automáticos
+
+COMO OS ALERTAS FUNCIONAM:
+  1. verificarAlertas() roda a cada carregamento
+  2. Para cada rotina pendente, verifica há quanto tempo
+     está pendente usando _alertFirstSeen
+  3. Nível 1 (0-5min após tolerância): banner laranja
+  4. Nível 2 (5-10min): + card automático + bips + título
+     piscando + notificação do Edge
+  5. Nível 3 (10min+): + bips a cada 2min + notif a cada 3min
+
+COMO OS SONS FUNCIONAM:
+  Web Audio API — sem arquivos de áudio externos.
+  bip() cria osciladores via AudioContext no navegador.
+  Funciona offline.
+
+COMO AS NOTIFICAÇÕES FUNCIONAM:
+  Notification API do navegador.
+  Pede permissão uma vez (prompt no topo da tela).
+  Funciona com Edge minimizado.
+
+PADRÃO DE COMUNICAÇÃO COM O SERVIDOR:
+  const api = async (path, method, body) => fetch(...)
+
+  Todo botão de ação chama api() com POST e aguarda.
+  Depois chama carregar() para atualizar a tela.
+  Exemplo:
+    await api("/api/evento", "POST", { tipo: "ronda", ... })
+    carregar()
+
+FUNÇÃO asArray(x):
+  PowerShell serializa arrays vazios como {} (objeto vazio).
+  JavaScript espera []. asArray() converte automaticamente.
+  SEMPRE usar asArray() ao ler arrays do estado.
+
+PASSAGEM DE TURNO:
+  verPassagem() → chama /api/handoff (salva no diário)
+               → chama abrirPassagemVisual()
+
+  abrirPassagemVisual() → chama gerarPassagemHtmlDoc()
+                        → cria um Blob com o HTML
+                        → abre URL.createObjectURL() em nova aba
+
+  gerarPassagemHtmlDoc() → gera HTML completo auto-suficiente
+                         → CSS inline, JS inline
+                         → FABs para copiar/editar/imprimir
+                         → sem dependências externas
+
+MODO FORMULÁRIO (📋 Copiar por campo):
+  toggleFormulario() → adiciona classe 'modo-form' ao body
+  CSS .modo-form .btn-copia { display: flex } → mostra botões
+  copiarSec(btn) → extrai texto com body.innerText.trim()
+                 → copia via navigator.clipboard.writeText()
+
+MODO EDIÇÃO (✏ Editar):
+  toggleEditar() → adiciona classe 'editando' ao body
+  Todos os .sec-body recebem contentEditable="true"
+  Usuário edita diretamente no navegador antes de imprimir
+
+
+----------------------------------------------------------------
+  POWERSHELL — COMO O SERVIDOR FUNCIONA (PlantaoCCM.ps1)
+----------------------------------------------------------------
+
+O servidor usa HttpListener — biblioteca nativa do .NET
+disponível em qualquer Windows. Não instala nada.
+
+COMO INICIA:
+  $listener = New-Object System.Net.HttpListener
+  $listener.Prefixes.Add("http://localhost:8770/")
+  $listener.Start()
+
+  Loop infinito aguardando requisições:
+  while ($listener.IsListening) {
+    $ctx = $listener.GetContext()  # bloqueia até chegar
+    # processa a requisição
+  }
+
+ROTEAMENTO:
+  if/elseif em cascata verificando $method e $url:
+
+  GET  /api/state        → retorna Get-Estado (JSON completo)
+  POST /api/evento       → grava linha no JSONL
+  POST /api/aceitar-turno → grava turno_aberto
+  GET  /api/passagem     → gera texto da passagem
+  ...etc
+
+FUNÇÃO Get-Estado:
+  Lê o arquivo JSONL do turno atual linha a linha.
+  Recalcula TODO o estado a partir dos eventos.
+  Retorna um objeto com:
+    turno     → dados do turno (nome, horários, plantonista)
+    rotinas   → lista com status de cada rotina (pendente?)
+    log       → todos os eventos do turno
+    itens     → acionamentos em andamento/encerrados
+    exclusivos→ checklist com feito/não feito
+    repasses  → informativos herdados de turnos anteriores
+    anotacoes → notas do bloco pessoal
+
+CATÁLOGO DE ROTINAS:
+  $script:Catalogo = array de hashtables com:
+    id           → identificador único
+    nome         → nome exibido
+    intervaloMin → de quantos em quantos minutos alarmar
+    criticidade  → leve / medio / critico
+
+  SAF, Comunicações e Alarme Telecomandada → 40 minutos
+  WAYSIDE → 48 minutos
+  MDW, Telecom, Termômetros, PN, etc → 80 minutos
+  GLPI → 240 minutos (2x por turno)
+
+STAGGER (escalonamento de alarmes):
+  Para evitar que TODAS as rotinas disparem ao mesmo tempo,
+  cada rotina tem um deslocamento calculado por:
+
+    staggerMin = (soma dos char codes do id) % (intervalo/2)
+
+  Isso garante que se duas rotinas têm 40min de intervalo,
+  elas não disparam no mesmo minuto. Determinístico — sempre
+  o mesmo stagger para o mesmo id.
+
+PERSISTÊNCIA JSONL:
+  Cada evento é uma linha JSON no arquivo do turno:
+  {"tipo":"ronda","id":"saf","status":"ok","ts":"..."}
+  {"tipo":"acionamento","desc":"C6ZRP perdendo...","ts":"..."}
+
+  O arquivo nunca é apagado ou sobrescrito.
+  Apenas recebe novas linhas (Add-Linha / Add-Content).
+  Estado é sempre reconstruído lendo do início ao fim.
+
+TURNOS AUTOMÁTICOS:
+  Get-TurnoAtual() detecta qual turno está ativo agora
+  baseado na hora do sistema:
+    05:50–14:20 → Manhã
+    14:00–22:30 → Tarde (sobreposição intencional)
+    22:20–05:58 → Noite
+
+PLANTONISTA AUTOMÁTICO:
+  $env:USERNAME → nome do usuário Windows logado.
+  Cada plantonista tem seu próprio usuário.
+  O sistema detecta quem está de plantão sem login.
+
+
+----------------------------------------------------------------
+  BANCO DE DADOS — COMO OS ARQUIVOS JSONL FUNCIONAM
+----------------------------------------------------------------
+
+Local: pasta data/ na raiz do projeto.
+
+Nome do arquivo: turno-YYYY-MM-DD-T.jsonl
+  Onde T = M (Manhã), T (Tarde), N (Noite)
+  Exemplo: turno-2026-05-25-T.jsonl
+
+Tipos de eventos gravados:
+  turno_aberto    → hora que o plantonista aceitou o turno
+  ronda           → verificação (ok ou problema)
+  ronda_perdida   → quando passou 2x o intervalo sem verificar
+  adiamento       → adiou 15min (com motivo opcional)
+  acionamento     → abriu um item em andamento
+  atualizar_acionamento → atualizou item em andamento
+  item_encerrado  → encerrou item (com obs final opcional)
+  informativo     → criou repasse para próximo plantonista
+  informativo_editado → editou texto do informativo
+  exclusivo       → marcou item do checklist
+  passagem        → gerou passagem de turno
+  repasse_concluido → próximo marcou como recebido/feito
+  repasse_nao_feito → próximo não conseguiu fazer (c/ motivo)
+  aviso_criado    → novo aviso do posto
+  aviso_arquivado → removeu aviso do posto
+  anotacao        → nota pessoal do bloco de notas
+  anotacao_apagada→ apagou nota pessoal
+  anotacao_editada→ editou nota pessoal
+
+avisos.jsonl → arquivo separado para avisos do posto.
+               NÃO é por turno — persiste entre todos.
+
+
+----------------------------------------------------------------
+  COMO INICIAR / PARAR O SERVIDOR
+----------------------------------------------------------------
+
+Duplo clique em:
+  "Iniciar PlantaoCCM.vbs"  → sobe o servidor invisível
+  "Parar PlantaoCCM.vbs"    → para o servidor
+  "Iniciar com terminal.bat"→ sobe com janela (emergência)
+
+Por que .vbs?
+  VBScript pode iniciar processos em WindowStyle Hidden.
+  Isso faz o PowerShell rodar sem abrir janela preta.
+  O .bat alternativo abre a janela (útil para ver erros).
+
+Acesso:
+  Abrir Edge/Chrome → http://localhost:8770
+
+Para iniciar automaticamente com o Windows:
+  Criar atalho do .vbs em:
+  %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\
+
+
+----------------------------------------------------------------
+  FLUXO COMPLETO DE UM TURNO
+----------------------------------------------------------------
+
+1. INÍCIO DO TURNO
+   → Sistema detecta turno por horário
+   → Plantonista vê tela de "Passagem recebida"
+   → Revisa pendências e informativos do turno anterior
+   → Clica "Aceitar e iniciar turno" → grava turno_aberto
+   → Dashboard aparece completo
+
+2. DURANTE O TURNO
+   → A cada 30s o frontend busca /api/state
+   → Rotinas pendentes aparecem na coluna "Pendente Agora"
+   → Clicar rotina → verificar (ok ou problema)
+   → Se problema → wizard de problema (severidade + motivo)
+   → Alertas automáticos se rotina ficar sem verificação
+   → Acionamentos registrados em "Em Andamento"
+   → Bloco de notas para anotações pessoais
+   → Informativos criados para o próximo plantonista
+
+3. FIM DO TURNO
+   → Clicar "→ Ver passagem"
+   → Sistema salva no diário e abre HTML visual
+   → HTML tem FABs: 📋 Copiar por campo / ✏ Editar / 🖨 Imprimir
+   → Copiar por campo → cada seção tem botão 📋 para colar
+     no Microsoft Forms campo a campo
+   → Ou editar e imprimir/salvar como PDF
+
+
+----------------------------------------------------------------
+  PERGUNTAS TÉCNICAS PROVÁVEIS E RESPOSTAS
+----------------------------------------------------------------
+
+P: Por que não usaram React ou Angular?
+R: Por decisão de simplicidade. O sistema precisa rodar em
+   máquinas corporativas sem instalar nada. HTML/CSS/JS puro
+   funciona em qualquer navegador, qualquer Windows.
+
+P: Onde ficam os dados? É seguro?
+R: Dados ficam em arquivos JSONL locais na pasta do projeto.
+   Tudo on-premise — nada vai para nuvem ou servidor externo.
+   Pode ser colocado em pasta compartilhada de rede para
+   que todos os plantonistas acessem o mesmo estado.
+
+P: Como funciona a detecção de rotinas atrasadas?
+R: O servidor calcula, para cada rotina, há quanto tempo
+   foi verificada pela última vez. Se passou mais do que
+   intervaloMin + GRACE_MIN (5 min de tolerância), a rotina
+   aparece como "atrasada" no frontend.
+
+P: Como o sistema sabe qual turno está ativo?
+R: Compara a hora atual com os horários fixos dos turnos.
+   Manhã: 05:50–14:20 / Tarde: 14:00–22:30 / Noite: 22:20–05:58
+   Os intervalos se sobrepõem intencionalmente na virada.
+
+P: Como o plantonista é identificado?
+R: Pelo nome de usuário do Windows ($env:USERNAME).
+   Cada máquina tem o usuário do plantonista logado.
+   Sem login, sem senha, sem banco de usuários.
+
+P: O que é o stagger das rotinas?
+R: Mecanismo para evitar que todas as rotinas alarmes ao
+   mesmo tempo. Cada rotina tem um deslocamento calculado
+   de forma determinística a partir do seu ID. Assim, se
+   SAF e Comunicações têm o mesmo intervalo (40 min), elas
+   não disparam no mesmo minuto — têm offsets diferentes.
+
+P: Como funciona a passagem de turno?
+R: O sistema lê todos os eventos do JSONL, agrupa por
+   categoria (SAF, MDW, Telecom, PN, Acionamentos etc.)
+   e gera um HTML completo auto-suficiente. Esse HTML tem
+   botões para copiar campo a campo no Forms, editar antes
+   de imprimir, e imprimir/salvar PDF.
+
+P: O que acontece se o servidor cair durante o turno?
+R: Os dados já gravados em JSONL estão seguros — não são
+   perdidos. Basta reiniciar o servidor (Iniciar .vbs).
+   O estado é reconstruído lendo os eventos existentes.
+
+P: Como adicionar uma nova rotina?
+R: No PlantaoCCM.ps1, adicionar uma linha no array
+   $script:Catalogo com id, nome, intervaloMin e criticidade.
+   Reiniciar o servidor. Sem migration, sem schema.
+
+
+----------------------------------------------------------------
+  RESUMO RÁPIDO PARA APRESENTAÇÃO ORAL
+----------------------------------------------------------------
+
+"O Plantão CCM é um sistema web local desenvolvido com
+ PowerShell no backend e HTML/CSS/JavaScript no frontend,
+ sem dependências externas.
+
+ O servidor lê e grava arquivos JSONL — um log de eventos
+ append-only — e recalcula o estado completo do turno a
+ cada requisição. O frontend consome uma API REST local e
+ atualiza a tela a cada 30 segundos.
+
+ O sistema avisa automaticamente quando uma rotina não foi
+ verificada no tempo esperado, com três níveis de alerta:
+ banner, card com ações, e notificações do navegador.
+
+ A passagem de turno é gerada automaticamente como um HTML
+ auto-suficiente com botões de copiar por campo para o
+ Microsoft Forms, edição inline e impressão em PDF."
+
+================================================================
+  FIM DO GUIA
+================================================================
