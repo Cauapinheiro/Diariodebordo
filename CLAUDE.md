@@ -140,7 +140,7 @@ Ferramenta de apoio ao plantão do CCM (Centro de Controle e Monitoramento) ferr
   - 📋 roxo — "Copiar por campo": ativa modo formulário, cada seção ganha botão `📋 Copiar` no cabeçalho para colar no Forms; banner aparece no topo indicando modo ativo
   - ✏ cinza/azul — "Editar conteúdo": torna todo o `sec-body` `contenteditable`, permitindo ajustes antes de imprimir; banner no topo
   - 🖨 azul escuro — "Imprimir / Salvar PDF": FABs e banners somem na impressão
-- Arquivo de exemplo com dados reais: `passagem-exemplo.html` (turno Thiago · 25/05/2026)
+- Arquivo de exemplo com dados fictícios: `passagem-exemplo.html`
 
 > ⚠️ **ATENÇÃO — passagem texto (modal antigo):**
 > Antes existia um modal com duas abas — **📄 Completa** (texto puro) e **💬 WhatsApp/Email** (resumo gerado por `/api/resumo-passagem`). Esse modal foi removido do fluxo principal para simplificar: o botão "→ Ver passagem" agora vai direto ao HTML visual.
@@ -178,7 +178,7 @@ Para inicialização automática: TI cria atalho do `.vbs` em `%APPDATA%\Microso
 | `web/index.html` | Estrutura HTML |
 | `web/style.css` | Design cockpit escuro, tokens, responsivo |
 | `web/logo.png` | Logo GR (fundo preto — substituir por transparente) |
-| `passagem-exemplo.html` | Exemplo de passagem com dados reais (Thiago · 25/05/2026) — serve de referência visual |
+| `passagem-exemplo.html` | Exemplo de passagem com dados fictícios — serve de referência visual |
 | `Iniciar PlantaoCCM.vbs` | Inicia o servidor sem janela de terminal |
 | `Parar PlantaoCCM.vbs` | Para o servidor (mata processo na porta 8770) |
 | `Iniciar com terminal.bat` | Fallback com terminal visível (emergência) |

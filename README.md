@@ -4,6 +4,26 @@ Diário de bordo digital para o plantão do **CCM (Centro de Controle e Monitora
 
 Registra tudo que acontece no turno — verificações de rotina, acionamentos, informativos — e gera a **passagem de turno automaticamente** ao final.
 
+![Exemplo de passagem de turno gerada pela ferramenta (dados fictícios)](docs/passagem-exemplo.png)
+
+---
+
+## Por que criei
+
+No plantão do CCM o plantonista acompanha **17 rotinas de monitoramento** com intervalos diferentes (de 40 min a 8 h), registra acionamentos e, no fim do turno, precisa repassar tudo para o próximo colega. Fazer isso com anotações soltas e preencher a passagem à mão toma tempo e deixa coisas passarem.
+
+O **Plantão CCM** centraliza o turno numa tela só: avisa quando cada rotina vence, guarda o histórico do que aconteceu e monta a passagem de turno pronta para revisar e enviar.
+
+## Destaques técnicos
+
+- **Servidor HTTP em PowerShell puro** (`HttpListener` do .NET) — roda em qualquer Windows corporativo, sem instalar nada e sem permissão de administrador.
+- **Event sourcing com JSONL**: cada ação vira um evento gravado em modo *append-only*; o estado do turno é recalculado a partir dos eventos, então nada é sobrescrito e o histórico fica auditável.
+- **Alertas em 3 níveis** que escalam sozinhos (banner → som → notificação do navegador), com tolerância configurável e espalhamento determinístico para as rotinas não vencerem todas juntas.
+- **Handoff estruturado**: o próximo plantonista vê pendências, informativos e rondas atrasadas antes de aceitar o turno.
+- **Frontend em HTML/CSS/JS puro**, sem frameworks.
+
+> O arquivo `passagem-exemplo.html` e a imagem acima usam **dados fictícios**.
+
 ---
 
 ## Como iniciar
@@ -119,7 +139,7 @@ web/
   style.css             → Design cockpit escuro
   logo.png              → Logo GR
 data/                   → Logs JSONL por turno (não versionado)
-passagem-exemplo.html   → Exemplo de passagem (Thiago · 25/05/2026)
+passagem-exemplo.html   → Exemplo de passagem (dados fictícios)
 Iniciar PlantaoCCM.vbs  → Inicia servidor sem janela
 Parar PlantaoCCM.vbs    → Para o servidor
 Iniciar com terminal.bat→ Fallback com janela visível

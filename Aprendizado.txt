@@ -110,8 +110,7 @@ Por que JSONL (e não SQL/Excel)?
     → Modal genérico reutilizável para todos os diálogos.
 
 [ passagem-exemplo.html ]
-  Exemplo de passagem gerada com dados reais do turno do
-  Thiago em 25/05/2026. Serve como referência visual e teste
+  Exemplo de passagem gerada com dados fictícios. Serve como referência visual e teste
   dos botões FAB (📋 Copiar / ✏ Editar / 🖨 Imprimir).
 
 
